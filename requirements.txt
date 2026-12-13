@@ -1,6 +1,8 @@
 langchain
 langchain-core
 langchain-classic
+langchain-huggingface
+sentence-transformers
 
 langchain-google-genai
 google-generativeai
