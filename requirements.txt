@@ -1,0 +1,12 @@
+langchain
+langchain-core
+
+langchain-google-genai
+google-generativeai
+
+python-dotenv
+
+langchain-chroma
+youtube-transcript-api
+
+streamlit
