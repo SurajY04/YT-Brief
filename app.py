@@ -14,6 +14,7 @@ from youtube_transcript_api import (
     TranscriptsDisabled,
     YouTubeTranscriptApi,
 )
+from youtube_transcript_api.proxies import WebshareProxyConfig
 
 load_dotenv()
 
@@ -194,7 +195,12 @@ def extract_video_id(url: str):
 
 
 def fetch_transcript(video_id: str) -> str:
-    yt_api = YouTubeTranscriptApi()
+    proxy_config = WebshareProxyConfig(
+    proxy_username=st.secrets["PROXY_USERNAME"],
+    proxy_password=st.secrets["PROXY_PASSWORD"],
+    )
+
+    yt_api = YouTubeTranscriptApi(proxy_config=proxy_config)
     transcript = yt_api.fetch(video_id=video_id, languages=["en", "hi"])
     return " ".join(chunk.text for chunk in transcript)
 
