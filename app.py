@@ -1,5 +1,7 @@
 import re
-
+import os
+from langchain_core.documents import Document
+import requests
 import streamlit as st
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
@@ -178,9 +180,8 @@ def get_model():
 def get_embeddings():
     return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-
 def extract_video_id(url: str):
-
+    """Handles watch?v=, youtu.be/, /shorts/ and /embed/ links."""
     patterns = [
         r"(?:v=)([A-Za-z0-9_-]{11})",
         r"youtu\.be/([A-Za-z0-9_-]{11})",
@@ -194,17 +195,37 @@ def extract_video_id(url: str):
     return None
 
 
-def fetch_transcript(video_id: str) -> str:
-    proxy_config = WebshareProxyConfig(
-    proxy_username=st.secrets["PROXY_USERNAME"],
-    proxy_password=st.secrets["PROXY_PASSWORD"],
+def fetch_yt_transcript(
+        video_url : str,
+        include_timestamp : bool = False
+) -> dict :
+    API_URL = 'https://transcriptapi.com/api/v2/youtube/transcript'
+
+    api_key = os.environ.get("TRANSCRIPT_API_KEY")
+
+    params = {
+        "video_url" : video_url,
+        "include_timestamp" : False,
+        "format" : "text"
+    }
+
+    response = requests.get(
+        API_URL,
+        params=params,
+        headers={"Authorization": f"Bearer {api_key}"},
+        timeout=60,
     )
-
-    yt_api = YouTubeTranscriptApi(proxy_config=proxy_config)
-    transcript = yt_api.fetch(video_id=video_id, languages=["en", "hi"])
-    return " ".join(chunk.text for chunk in transcript)
+    response.raise_for_status()
+    return response.json()
 
 
+def fetch_transcript(video_url: str) -> str:
+    
+    transcript = fetch_yt_transcript(video_url=video_url , include_timestamp=False)
+    transcript_text = transcript["transcript"]
+
+    return transcript_text
+    
 def build_vector_store(transcript_text: str, video_id: str):
     splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=100)
     docs = splitter.create_documents([transcript_text])
@@ -286,7 +307,7 @@ if go:
     else:
         try:
             with st.spinner("Fetching the transcript..."):
-                transcript_text = fetch_transcript(video_id)
+                transcript_text = fetch_transcript(video_url=video_id)
             with st.spinner("Indexing the video so you can ask questions..."):
                 vector_store = build_vector_store(transcript_text, video_id)
             with st.spinner("Writing the summary..."):
