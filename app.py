@@ -227,7 +227,7 @@ def fetch_transcript(video_url: str) -> str:
     return transcript_text
     
 def build_vector_store(transcript_text: str, video_id: str):
-    splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=100)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)
     docs = splitter.create_documents([transcript_text])
     return Chroma.from_documents(
         documents=docs,
@@ -254,7 +254,7 @@ transcript -> {transcript}
 
 
 def answer_question(question: str, vector_store) -> str:
-    retriever = vector_store.as_retriever(search_kwargs={"k": 4})
+    retriever = vector_store.as_retriever(search_type='similarity',search_kwargs={"k": 4})
 
     qa_prompt = PromptTemplate(
         template="""You are a helpful youtube assistant.
