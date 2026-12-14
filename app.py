@@ -194,6 +194,28 @@ def extract_video_id(url: str):
             return match.group(1)
     return None
 
+def translator(payload: str):
+    url = "https://multi-format-ai-translator-the-most-complete.p.rapidapi.com/translate"
+    api_key = os.environ.get("RAPID_API_KEY")
+
+    headers = {
+        "X-RapidAPI-Key" : os.getenv("RAPID_API_KEY"),
+        "X-RapidAPI-Host" : "multi-format-ai-translator-the-most-complete.p.rapidapi.com",
+        "Content-Type" : "text/plain"
+    }
+
+    query = {
+        "source" : "hi" ,
+        "target" : "en"
+    }
+
+    payload = payload
+
+    response = requests.post(url=url , headers=headers , data=payload , params=query)
+    translate = response.json()
+    transcript = translate["data"]["translated_text"]
+    return transcript
+
 
 def fetch_yt_transcript(
         video_url : str,
@@ -216,13 +238,20 @@ def fetch_yt_transcript(
         timeout=60,
     )
     response.raise_for_status()
-    return response.json()
+    data = response.json()
+
+    transcript = data["transcript"]
+
+    if data["language"] == 'hi':
+       transcript = translator(payload=transcript)
+
+    return transcript  
+
 
 
 def fetch_transcript(video_url: str) -> str:
     
-    transcript = fetch_yt_transcript(video_url=video_url , include_timestamp=False)
-    transcript_text = transcript["transcript"]
+    transcript_text = fetch_yt_transcript(video_url=video_url , include_timestamp=False)
 
     return transcript_text
     
